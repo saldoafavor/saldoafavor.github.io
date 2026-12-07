@@ -118,7 +118,14 @@ footer a{color:#e0b55c}
         <p class="ayuda">Son porcentajes sobre el precio. Si no usás alguno, dejalo en 0.</p>
         <div class="campo"><label for="comision">Comisión de la plataforma o del cobro <small>Mercado Libre, Tiendanube, Mercado Pago, tarjeta</small></label><div class="inp"><input id="comision" inputmode="decimal" placeholder="0"><span>%</span></div></div>
         <div class="campo"><label for="iibb">Ingresos brutos <small>Según tu provincia y actividad</small></label><div class="inp"><input id="iibb" inputmode="decimal" placeholder="0"><span>%</span></div></div>
-        <div class="campo"><label for="otros">Otros porcentajes <small>Cuotas sin interés, comisión a vendedores</small></label><div class="inp"><input id="otros" inputmode="decimal" placeholder="0"><span>%</span></div></div>
+        <div class="campo"><label for="otros">Otros porcentajes <small>Comisión a vendedores u otros cargos sobre la venta</small></label><div class="inp"><input id="otros" inputmode="decimal" placeholder="0"><span>%</span></div></div>
+        <details>
+          <summary>+ ¿Ofrecés cuotas sin interés? Calculá el precio de contado y el de cuotas</summary>
+          <div class="sub">
+            <div class="campo"><label for="cuotas">Costo de las cuotas sin interés <small>Lo que te descuentan por vender en cuotas, como % del precio. Está en tu liquidación.</small></label><div class="inp"><input id="cuotas" inputmode="decimal" placeholder="0"><span>%</span></div></div>
+            <p class="ayuda" style="margin:8px 0 6px">Para el precio de contado (efectivo o transferencia) se toman solo los ingresos brutos y los otros porcentajes. Para el de cuotas se suman la comisión y el costo de las cuotas.</p>
+          </div>
+        </details>
       </section>
 
       <section class="bloque">
@@ -213,6 +220,19 @@ function calcular(){
   }
   html += msg;
 
+  const pq = num("cuotas") / 100;
+  let lineaCuotas = "";
+  if (pq){
+    const denC = 1 - m - pi - po, denQ = 1 - m - pc - pi - po - pq;
+    if (denC > 0 && denQ > 0){
+      const pC = Math.ceil(costoUnit / denC / 100) * 100, pQ = Math.ceil(costoUnit / denQ / 100) * 100, desc = Math.floor((1 - pC / pQ) * 1000) / 10;
+      html += '<div class="equilibrio"><b>Contado vs. cuotas</b> (para que te quede el ' + pct(m*100) + ' en los dos)<table class="tabla" style="margin:10px 0 4px"><tr><td>Precio en efectivo</td><td>' + pesosRed(pC) + '</td></tr><tr><td>Precio en cuotas</td><td>' + pesosRed(pQ) + '</td></tr><tr class="tot"><td>Descuento máximo en efectivo</td><td>' + pct(desc) + '</td></tr></table>Si das más descuento que eso, perdés margen en cada venta en efectivo.</div>';
+      lineaCuotas = "\nEfectivo: " + pesosRed(pC) + " · Cuotas: " + pesosRed(pQ) + " · Descuento máximo: " + pct(desc);
+    } else {
+      html += '<div class="equilibrio">Con esos porcentajes no hay precio en cuotas que alcance: revisá el costo de las cuotas o el margen.</div>';
+    }
+  }
+
   let lineaEq = "";
   if (fijos){
     if (queda > 0){
@@ -227,7 +247,7 @@ function calcular(){
   const texto = "Hola Josefina, usé la calculadora de tu página" + (nombre ? " con mi producto \"" + nombre + "\"" : "") + ".\n" +
     "Precio: " + pesos(precio) + " · Costo: " + pesos(costo) + " · Cargos por venta: " + pct(cargos*100) + "\n" +
     "Me queda: " + pesos(queda) + (queda >= 0 ? " (" + pct(quedaPct) + ")" : "") +
-    (precioJusto ? "\nPrecio para el " + pct(m*100) + " de margen: " + pesosRed(precioJusto) : "") + lineaEq +
+    (precioJusto ? "\nPrecio para el " + pct(m*100) + " de margen: " + pesosRed(precioJusto) : "") + lineaEq + lineaCuotas +
     "\n¿Lo revisamos juntos?";
   html += '<a class="cta" target="_blank" rel="noopener" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(texto) + '">¿Lo revisamos juntos? Escribime →</a>';
   cuerpo.innerHTML = html;
